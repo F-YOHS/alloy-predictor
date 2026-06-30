@@ -1,0 +1,7 @@
+models/
+*.pt
+*.cbm
+*.json.gz
+__pycache__/
+data/
+backups/
