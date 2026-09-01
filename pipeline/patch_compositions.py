@@ -22,7 +22,7 @@ print(f"Total alloys: {len(alloys)}")
 # Index by name
 by_name = {a["name"]: a for a in alloys}
 
-# ── Steels: read CSV, compute composition, attach to Steel_<code> entries ─────
+# Steels: read CSV, compute composition, attach to Steel_<code> entries
 ELEMENT_COLS = {
     " C": "C", " Si": "Si", " Mn": "Mn", " P": "P", " S": "S",
     " Ni": "Ni", " Cr": "Cr", " Mo": "Mo", " Cu": "Cu", "V": "V",
@@ -83,7 +83,7 @@ with open(STEELS_PATH, encoding="utf-8") as fp:
 
 print(f"Patched steels with composition: {patched_steels}")
 
-# ── MPEA: parse formula → composition, attach ────────────────────────────────
+# MPEA: parse formula → composition, attach
 def parse_mpea_formula(formula):
     parts = {}
     for m in re.finditer(r"([A-Z][a-z]?)\s*(\d+\.?\d*)?", formula):
@@ -123,10 +123,10 @@ with open(MPEA_PATH, encoding="utf-8") as fp:
 
 print(f"Patched MPEAs with composition: {patched_mpea}")
 
-# ── Also patch old descriptive entries (NPG_Au, СТЕМЕТ, кириллица) ───────────
+# Also patch old descriptive entries (NPG_Au, СТЕМЕТ, кириллица)
 # Сделаем для Au_NPG_*, СТЕМЕТов и нескольких других опор
 extra_compositions = {
-    # NPG samples — pure Au
+    # NPG samples - pure Au
     "Au_NPG (200/3600 nm)": {"Au": 100.0},
     "Au_NPG (350/6000 nm)": {"Au": 100.0},
     "Au_NPG (400/8000 nm)": {"Au": 100.0},

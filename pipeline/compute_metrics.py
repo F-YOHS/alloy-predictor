@@ -107,7 +107,7 @@ with torch.no_grad():
     pred_s = M(torch.from_numpy(Xs)).numpy()
 y_pred = YS.inverse_transform(pred_s)
 
-# Reproduce the same train/val split (no augmentation here — only real data)
+# Reproduce the same train/val split (no augmentation here - only real data)
 np.random.seed(42)
 torch.manual_seed(42)
 # But augmentation в retrain делалась ДО split. Тогда индексы val в augmented space != real.
@@ -142,9 +142,9 @@ def report(y_t, y_p, label):
     print("-" * 70)
     print(f"{'Среднее R² по 5 свойствам':<35} {avg_r2:>8.4f}")
 
-# All data (in-sample — модель видела похожие)
+# All data (in-sample - модель видела похожие)
 report(y_true, y_pred, "1) Все данные (in-sample)")
 # Train portion
 report(y_true[idx_tr], y_pred[idx_tr], "2) Train подвыборка")
-# Val portion (out-of-sample — главный показатель)
+# Val portion (out-of-sample - главный показатель)
 report(y_true[idx_v], y_pred[idx_v], "3) Validation (held-out) — ⭐ ОСНОВНАЯ МЕТРИКА")

@@ -93,7 +93,7 @@ y_tr, y_v = y[idx_tr], y[idx_v]
 cls_tr, cls_v = classes[idx_tr], classes[idx_v]
 print(f"D={X.shape[1]}, Train={len(idx_tr)}, Val={len(idx_v)}")
 
-# ── CatBoost для epsilon (5 моделей, медиана) ──
+# CatBoost для epsilon (5 моделей, медиана)
 print("\n=== CatBoost for epsilon (ensemble of 5) ===")
 ti = TARGETS.index("epsilon")
 y_tr_e = y_tr[:, ti].copy()
@@ -129,7 +129,7 @@ for i, m in enumerate(cat_models):
     m.save_model(os.path.join(MODELS, f"cat_epsilon_seed{i}.cbm"))
 print(f"Saved {len(cat_models)} CatBoost models")
 
-# ── XGBoost v4 ensemble уже сохранён в xgb_v4_*. Проверим метрики ──
+# XGBoost v4 ensemble уже сохранён в xgb_v4_*. Проверим метрики
 print("\n=== Verifying saved XGB v4 ensembles for sigma, sigma_uts ===")
 final = {}
 for tgt in ["sigma", "sigma_uts"]:
@@ -144,7 +144,7 @@ for tgt in ["sigma", "sigma_uts"]:
     print(f"  {tgt}: R²={r2:.4f}  MAE={mae:.2f}")
     final[tgt] = {"r2": float(r2), "mae": float(mae)}
 
-# NN metrics (E, G) — берём из существующего nn_info.json
+# NN metrics (E, G) - берём из существующего nn_info.json
 with open(os.path.join(MODELS, "nn_info.json"), encoding="utf-8") as f:
     info = json.load(f)
 nn_metrics = info.get("metrics_val", {})

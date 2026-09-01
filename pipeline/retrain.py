@@ -14,7 +14,7 @@ import joblib
 PROJECT = r"Z:\AlloyPredictor\app"
 MODELS  = os.path.join(PROJECT, "models")
 
-# ── Same architecture ─────────────────────────────────────────────────────────
+# Same architecture
 class AlloyNet(nn.Module):
     def __init__(self, in_dim, out_dim, hidden_dims, dropout):
         super().__init__()
@@ -28,7 +28,7 @@ class AlloyNet(nn.Module):
     def forward(self, x):
         return self.net(x)
 
-# ── Hyperparameters (same as previous) ───────────────────────────────────────
+# Hyperparameters (same as previous)
 CFG = {
     "hidden_dims": [256, 128, 64],
     "dropout": 0.25,
@@ -108,7 +108,7 @@ def build_features(record):
     return feat
 
 
-# ── Load data ─────────────────────────────────────────────────────────────────
+# Load data
 with open(os.path.join(PROJECT, "alloys_data.json"), encoding="utf-8") as f:
     alloys = json.load(f)
 
@@ -133,7 +133,7 @@ print(f"Input dim: {X.shape[1]}, output dim: {y.shape[1]}")
 au_count = sum(1 for n in names if "Au" in n)
 print(f"Au-containing samples: {au_count}")
 
-# ── Augment (Gaussian noise) ──────────────────────────────────────────────────
+# Augment (Gaussian noise)
 np.random.seed(CFG["seed"])
 torch.manual_seed(CFG["seed"])
 X_aug = [X]; y_aug = [y]
@@ -146,13 +146,13 @@ Xa = np.concatenate(X_aug, axis=0)
 ya = np.concatenate(y_aug, axis=0)
 print(f"After augmentation: {len(Xa)} samples")
 
-# ── Scale ──────────────────────────────────────────────────────────────────────
+# Scale
 x_scaler = StandardScaler().fit(Xa)
 y_scaler = StandardScaler().fit(ya)
 Xs = x_scaler.transform(Xa).astype(np.float32)
 ys = y_scaler.transform(ya).astype(np.float32)
 
-# ── Split ──────────────────────────────────────────────────────────────────────
+# Split
 Xtr, Xv, ytr, yv = train_test_split(Xs, ys, test_size=CFG["val_split"], random_state=CFG["seed"])
 print(f"Train: {len(Xtr)}  Val: {len(Xv)}")
 
@@ -161,7 +161,7 @@ train_loader = DataLoader(TensorDataset(torch.from_numpy(Xtr), torch.from_numpy(
 val_loader   = DataLoader(TensorDataset(torch.from_numpy(Xv),  torch.from_numpy(yv)),
                           batch_size=CFG["batch_size"])
 
-# ── Train ──────────────────────────────────────────────────────────────────────
+# Train
 device = "cuda" if torch.cuda.is_available() else "cpu"
 print(f"Device: {device}")
 model = AlloyNet(Xs.shape[1], ys.shape[1], CFG["hidden_dims"], CFG["dropout"]).to(device)
@@ -209,7 +209,7 @@ for epoch in range(CFG["epochs"]):
 
 print(f"\nBest val loss: {best_val:.6f}")
 
-# ── Save ───────────────────────────────────────────────────────────────────────
+# Save
 model.load_state_dict(best_state)
 model.eval().cpu()
 

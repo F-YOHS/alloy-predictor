@@ -69,7 +69,7 @@ for key, items in npg["groups"].items():
         "porosity_label": NPG_POR_LABEL
     })
 
-# 3) Literature values from MDPI Metals (Briot, Balk et al.) — NPG at different porosities
+# 3) Literature values from MDPI Metals (Briot, Balk et al.) - NPG at different porosities
 # Typical for fully dealloyed Ag-Au → NPG
 literature_npg = [
     # (name, E_GPa, sigma_yield_MPa, epsilon%, sigma_uts_MPa, porosity%)
@@ -78,11 +78,11 @@ literature_npg = [
     ("Au_NPG_60%",  1.5,   18,  12.0,  30, 60),
     ("Au_NPG_70%",  0.5,    8,  15.0,  12, 70),   # consistent with TORE data
     ("Au_NPG_80%",  0.15,   3,  18.0,   5, 80),
-    # MDPI specific: Briot 2014 — micropillar compression
+    # MDPI specific: Briot 2014 - micropillar compression
     ("Au_NPG_Briot_l40",  2.5,  35, 10.0, 60, 65),
     ("Au_NPG_Briot_l100", 1.8,  22, 12.0, 40, 70),
     ("Au_NPG_Briot_l250", 1.2,  15, 14.0, 25, 72),
-    # ScienceDirect 2025 — dealloyed Au-based
+    # ScienceDirect 2025 - dealloyed Au-based
     ("Au_NPG_dealloy",    2.0,  25, 11.0, 45, 68),
     ("AuAg_NPG_fine",     3.5,  40,  9.0, 70, 60),
     # Pure bulk gold (reference, for completeness)

@@ -104,7 +104,7 @@ for a in alloys:
         steel_count += 1
 print(f"Patched steels with default extras: {steel_count}")
 
-# For NPG/bulk Au/etc. — default
+# For NPG/bulk Au/etc. - default
 other_count = 0
 for a in alloys:
     if "extra" not in a:

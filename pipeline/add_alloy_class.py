@@ -36,7 +36,7 @@ def classify(record):
         glass_formers = comp.get("B",0) + comp.get("P",0) + comp.get("Si",0) + comp.get("C",0)
         if glass_formers > 12:
             return "BMG"
-    # Старые номера сплавов в первой части файла (id 1-115) — в основном BMG
+    # Старые номера сплавов в первой части файла (id 1-115) - в основном BMG
     if record["id"] <= 115:
         return "BMG"
     # Foams (старые названия)

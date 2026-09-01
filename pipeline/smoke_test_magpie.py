@@ -70,7 +70,7 @@ tests = [
     ("Au95Ag5",  0.0,  "Au-Ag alloy bulk"),
     ("Cu",       0.0,  "Bulk copper (E_pure=130 GPa)"),
     ("Fe70Ni30", 0.0,  "Permalloy"),
-    # Now elements NOT in original 31 — only Magpie can handle these:
+    # Now elements NOT in original 31 - only Magpie can handle these:
     ("Sn50Pb50", 5.0,  "Tin-lead solder (NEW — was unknown before!)"),
     ("Sn50Bi50", 5.0,  "Tin-bismuth solder"),
     ("Pb",       0.0,  "Bulk lead"),

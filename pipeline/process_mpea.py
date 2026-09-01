@@ -51,7 +51,7 @@ def f(v):
         return None
 
 
-# ── Загружаем существующую базу ───────────────────────────────────────────────
+# Загружаем существующую базу
 with open(ALLOYS_PATH, encoding="utf-8") as fp:
     alloys = json.load(fp)
 
@@ -59,7 +59,7 @@ existing_names = {a["name"] for a in alloys}
 max_id = max(a["id"] for a in alloys)
 print(f"Existing alloys: {len(alloys)}, max id={max_id}")
 
-# ── Парсим MPEA ───────────────────────────────────────────────────────────────
+# Парсим MPEA
 new_entries = []
 stats = {"total": 0, "no_formula": 0, "no_ys": 0, "no_e": 0, "added": 0, "skipped_dup": 0}
 
@@ -90,7 +90,7 @@ with open(MPEA_PATH, encoding="utf-8") as fp:
             stats["no_ys"] += 1
             continue
 
-        # E — берём exp, иначе calc, иначе оценка из HV (E ≈ 0.45·HV[GPa] для металлов)
+        # E - берём exp, иначе calc, иначе оценка из HV (E ≈ 0.45·HV[GPa] для металлов)
         E = E_exp if E_exp else (E_calc if E_calc else None)
         if E is None and HV:
             E = HV * 0.45     # очень грубая оценка
@@ -98,21 +98,21 @@ with open(MPEA_PATH, encoding="utf-8") as fp:
             stats["no_e"] += 1
             continue
 
-        # σ_uts — берём как есть, иначе оцениваем как 1.15·YS (типичное для металлов)
+        # σ_uts - берём как есть, иначе оцениваем как 1.15·YS (типичное для металлов)
         if uts is None:
             uts = ys * 1.15
 
-        # epsilon — пластичность; берём elongation_plastic если есть, иначе elongation, иначе по умолчанию
+        # epsilon - пластичность; берём elongation_plastic если есть, иначе elongation, иначе по умолчанию
         eps = elong_pl if elong_pl else (elong if elong else 1.0)
 
         # G = E / (2(1+ν))
         G = E / (2 * (1 + NU))
 
-        # MPEA — плотные литые/выжженные сплавы, пористость почти всегда 0
+        # MPEA - плотные литые/выжженные сплавы, пористость почти всегда 0
         porosity = 0.0
         por_label = "0"
 
-        # Имя — для уникальности комбинируем формулу + processing
+        # Имя - для уникальности комбинируем формулу + processing
         proc = row.get("PROPERTY: Processing method", "").strip()
         name_base = formula.replace(" ", "")
         name = f"{name_base}_{proc}" if proc else name_base
@@ -145,7 +145,7 @@ print(f"Examples:")
 for e in new_entries[:3]:
     print(f"  {e}")
 
-# ── Сохраняем ─────────────────────────────────────────────────────────────────
+# Сохраняем
 alloys.extend(new_entries)
 with open(OUTPUT_PATH, "w", encoding="utf-8") as fp:
     json.dump(alloys, fp, ensure_ascii=False)

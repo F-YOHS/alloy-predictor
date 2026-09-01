@@ -15,7 +15,6 @@ from catboost import CatBoostRegressor
 
 from element_properties import featurize, is_known, known_elements, N_FEATURES
 
-# ── Архитектура NN ─────────────────────────────────────────────────────────────
 class AlloyNet(nn.Module):
     def __init__(self, in_dim, out_dim, hidden_dims, dropout):
         super().__init__()
@@ -29,7 +28,6 @@ class AlloyNet(nn.Module):
     def forward(self, x):
         return self.net(x)
 
-# ── Загрузка ───────────────────────────────────────────────────────────────────
 with open("models/nn_info.json", encoding="utf-8") as f:
     NN_INFO = json.load(f)
 
@@ -45,7 +43,7 @@ NN_TARGETS    = NN_INFO.get("hybrid_routing", {}).get("nn_targets",  ["E", "G"])
 XGB_TARGETS   = NN_INFO.get("hybrid_routing", {}).get("xgb_targets", ["sigma", "sigma_uts"])
 CAT_TARGETS   = NN_INFO.get("hybrid_routing", {}).get("cat_targets", ["epsilon"])
 
-# ── NN ансамбль (89-мерные фичи, использует X/Y scalers) ──
+# NN ансамбль (89-мерные фичи, использует X/Y scalers)
 ck = torch.load("models/nn_ensemble.pt", map_location="cpu", weights_only=False)
 NN_MODELS = []
 for state in ck["states"]:
@@ -58,7 +56,7 @@ print(f"Loaded NN ensemble: {len(NN_MODELS)} models (89-dim features)")
 X_SCALER = joblib.load("models/nn_scaler.pkl")
 Y_SCALER = joblib.load("models/nn_target_scaler.pkl")
 
-# ── XGB v4 ансамбли для sigma, sigma_uts (181-мерные фичи) ──
+# XGB v4 ансамбли для sigma, sigma_uts (181-мерные фичи)
 XGB_ENSEMBLES = {}     # target -> list of XGBRegressors
 for t in XGB_TARGETS:
     models = []
@@ -72,7 +70,7 @@ for t in XGB_TARGETS:
         XGB_ENSEMBLES[t] = models
 print(f"Loaded XGB v4 ensembles: { {k: len(v) for k, v in XGB_ENSEMBLES.items()} }")
 
-# ── CatBoost ансамбль для epsilon (181-мерные фичи) ──
+# CatBoost ансамбль для epsilon (181-мерные фичи)
 CAT_ENSEMBLES = {}
 for t in CAT_TARGETS:
     models = []
@@ -90,7 +88,6 @@ with open("alloys_data.json", encoding="utf-8") as f:
     ALLOYS_DB = json.load(f)
 ALLOY_NAMES = [r["name"] for r in ALLOYS_DB]
 
-# ── Утилиты ────────────────────────────────────────────────────────────────────
 def norm_sub(s):
     return s.translate(str.maketrans("₀₁₂₃₄₅₆₇₈₉", "0123456789"))
 
@@ -108,7 +105,6 @@ def parse_comp(name):
         if re.sub(r'\s+', '', key).lower() == name_key.lower():
             total = sum(comp_dict.values())
             return ({k: v / total * 100 for k, v in comp_dict.items()}, [])
-    # Стандартный парсинг латинских формул
     s = norm_sub(str(name))
     # Отрезаем суффиксы типа _NPG_s200nm_l3600nm_1, (Cu-основа)
     head = re.split(r"[_(]", s, maxsplit=1)[0]
@@ -188,7 +184,7 @@ def run_model(comp, porosity, extras=None, alloy_class="Other"):
                 + [float(porosity)])
     X_big = np.array([feat_big], dtype=np.float32)
 
-    # ── NN ансамбль для E, G ──
+    # NN ансамбль для E, G
     Xs = X_SCALER.transform(X_nn).astype(np.float32)
     nn_preds = []
     with torch.no_grad():
@@ -200,13 +196,13 @@ def run_model(comp, porosity, extras=None, alloy_class="Other"):
     for i in NN_LOG_IDX:
         nn_pred[i] = float(np.expm1(nn_pred[i]))
 
-    # ── XGB ансамбли (медиана) для σ, σв ──
+    # XGB ансамбли (медиана) для σ, σв
     xgb_preds = {}
     for t, models in XGB_ENSEMBLES.items():
         ps = np.array([m.predict(X_big)[0] for m in models])
         xgb_preds[t] = float(np.median(ps))
 
-    # ── CatBoost ансамбли для ε ──
+    # CatBoost ансамбли для ε
     cat_preds = {}
     for t, models in CAT_ENSEMBLES.items():
         ps = np.array([m.predict(X_big)[0] for m in models])
@@ -251,7 +247,6 @@ def fmt(res, name, comp, porosity, unknown=None):
 ---
 *PyTorch MLP · {arch} · {p:,} параметров · {n} сплавов*"""
 
-# ── Обработчики ────────────────────────────────────────────────────────────────
 def search_alloys(query):
     if not query or not query.strip():
         return gr.Dropdown(choices=ALLOY_NAMES, value=None)
@@ -290,7 +285,7 @@ def predict_db(name, porosity):
     r = next((x for x in ALLOYS_DB if x["name"] == name), None)
     if not r:
         return "❌ Сплав не найден."
-    # Если состав хранится в базе (стали, MPEA, NPG) — берём оттуда напрямую
+    # Для сталей, MPEA и NPG состав уже лежит в базе
     if "composition" in r and r["composition"]:
         comp = r["composition"]
         unknown = []
@@ -358,9 +353,8 @@ def compare(n1, p1, n2, p2):
 {rows}
 🟢 — лучше · 🔴 — хуже"""
 
-# ── Таблица Менделеева ─────────────────────────────────────────────────────────
-# Раскладка таблицы: ключ = (row, col), значение = (symbol, group)
-# group используется для цветовой группировки (alkali, transition, noble и т. д.)
+# Таблица Менделеева
+# Ключ (row, col) -> (symbol, group); group задаёт цвет ячейки
 PT_GRID = {
     (1, 1):  ("H",  "non"),                                                                                                              (1, 18): ("He", "noble"),
     (2, 1):  ("Li", "alkali"),  (2, 2):  ("Be", "alkearth"),
@@ -441,7 +435,6 @@ def clear_pt():
     """Сброс. Возвращает: state, display + MAX_PT_SLOTS обновлений ползунков."""
     return [{}, format_pt_selection({})] + slider_updates_for_state({})
 
-# ── CSS ────────────────────────────────────────────────────────────────────────
 CSS = """
 @import url('https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;600&family=IBM+Plex+Sans:wght@300;400;600&display=swap');
 
@@ -541,7 +534,6 @@ input, textarea {
 }
 """
 
-# ── UI ─────────────────────────────────────────────────────────────────────────
 with gr.Blocks(title="Alloy Property Predictor") as demo:
 
     gr.HTML(f"""<div class="hdr">
@@ -551,7 +543,7 @@ with gr.Blocks(title="Alloy Property Predictor") as demo:
 
     with gr.Tabs():
 
-        # ── Вкладка 1: Поиск по базе ──────────────────────────────────────────
+        # Вкладка 1: Поиск по базе
         with gr.TabItem("🔍 Поиск по базе"):
             with gr.Row():
                 with gr.Column(scale=1):
@@ -567,7 +559,7 @@ with gr.Blocks(title="Alloy Property Predictor") as demo:
                 with gr.Column(scale=1):
                     out1 = gr.Markdown()
 
-            # Примеры — берём только те, что реально есть в дропдауне
+            # Примеры - берём только те, что реально есть в дропдауне
             _example_names = ["Fe₈₀B₂₀","Co₄₄Mo₃₆C₂₀","Ni₃₄Cr₂₄Mo₂₄C₁₈",
                               "Mg₆₅Zn₂₅Ca₁₀","Au_NPG (350/6000 nm)","Au_bulk"]
             _valid_examples = [[n] for n in _example_names if n in ALLOY_NAMES]
@@ -578,7 +570,7 @@ with gr.Blocks(title="Alloy Property Predictor") as demo:
             alloy_dd.change(on_select, alloy_dd, [alloy_info, por_db])
             btn1.click(predict_db, [alloy_dd, por_db], out1)
 
-        # ── Вкладка 2: Ручной ввод ────────────────────────────────────────────
+        # Вкладка 2: Ручной ввод
         with gr.TabItem("✏️ Ручной ввод"):
             with gr.Row():
                 with gr.Column(scale=1):
@@ -598,7 +590,7 @@ with gr.Blocks(title="Alloy Property Predictor") as demo:
             form_in.change(validate_formula, form_in, form_val)
             btn2.click(predict_manual, [form_in, por_m], out2)
 
-        # ── Вкладка 3: Таблица Менделеева ─────────────────────────────────────
+        # Вкладка 3: Таблица Менделеева
         with gr.TabItem("⚛️ Таблица Менделеева"):
             pt_state = gr.State({})
             gr.Markdown(
@@ -606,7 +598,6 @@ with gr.Blocks(title="Alloy Property Predictor") as demo:
                 "Повторный клик удаляет элемент из состава. Доли распределяются поровну "
                 "и нормализуются до 100%. Для точной настройки процентов используй вкладку «✏️ Ручной ввод»."
             )
-            # Легенда групп
             gr.HTML("""
             <div class="pt-legend">
               <span style="background:#ff8a80">щелочные</span>
@@ -645,7 +636,7 @@ with gr.Blocks(title="Alloy Property Predictor") as demo:
 
             pt_display = gr.Markdown(format_pt_selection({}))
 
-            # ── Ползунки долей: предсоздаём MAX_PT_SLOTS штук, скрытыми ──
+            # Ползунки долей: предсоздаём MAX_PT_SLOTS штук, скрытыми
             gr.Markdown("### ⚖️ Доли элементов в сплаве")
             pt_sliders = []
             with gr.Column(elem_classes=["pt-sliders"]):
@@ -663,15 +654,14 @@ with gr.Blocks(title="Alloy Property Predictor") as demo:
                 pt_clear = gr.Button("🗑️ Очистить", scale=1)
             pt_result = gr.Markdown()
 
-            # ── Замыкание-фабрика для toggle ──
-            # Возвращает state, display + список обновлений ползунков
+            # Фабрика замыканий: отдаёт state, display и апдейты ползунков
             def make_toggle_handler(symbol):
                 def _handler(state):
                     new_state = toggle_pt(state, symbol)
                     return [new_state, format_pt_selection(new_state)] + slider_updates_for_state(new_state)
                 return _handler
 
-            # Привязка кликов по элементам — outputs включает все ползунки
+            # В outputs идут все ползунки сразу
             for sym, btn in pt_buttons.items():
                 btn.click(
                     fn=make_toggle_handler(sym),
@@ -679,8 +669,7 @@ with gr.Blocks(title="Alloy Property Predictor") as demo:
                     outputs=[pt_state, pt_display] + pt_sliders
                 )
 
-            # ── Замыкание-фабрика для slider.change ──
-            # Когда пользователь двигает ползунок i — обновляем state[i-й элемент]
+            # Движение ползунка i правит state по i-му элементу
             def make_slider_handler(slot_idx):
                 def _handler(state, new_value):
                     state = dict(state or {})
@@ -700,10 +689,9 @@ with gr.Blocks(title="Alloy Property Predictor") as demo:
             pt_btn.click(predict_pt, [pt_state, pt_porosity], pt_result)
             pt_clear.click(clear_pt, outputs=[pt_state, pt_display] + pt_sliders)
 
-        # ── Вкладка 4: Сравнение ──────────────────────────────────────────────
+        # Вкладка 4: Сравнение
         with gr.TabItem("⚖️ Сравнение"):
             with gr.Row():
-                # Сплав А
                 with gr.Column():
                     gr.Markdown("### Сплав А")
                     srch1   = gr.Textbox(label="Поиск А", placeholder="Fe, Co, Zr...")
@@ -711,7 +699,6 @@ with gr.Blocks(title="Alloy Property Predictor") as demo:
                     info1   = gr.Markdown()
                     c1      = gr.Textbox(label="Или формула вручную", placeholder="Fe80B20")
                     p1      = gr.Slider(0, 95, value=2.5, step=0.5, label="Пористость А (%)")
-                # Сплав Б
                 with gr.Column():
                     gr.Markdown("### Сплав Б")
                     srch2   = gr.Textbox(label="Поиск Б", placeholder="Fe, Co, Zr...")
@@ -762,7 +749,7 @@ with gr.Blocks(title="Alloy Property Predictor") as demo:
             dd2.change(on_select_cmp2, dd2, [info2, c2, p2])
             btn3.click(compare, [c1, p1, c2, p2], out3)
 
-        # ── Вкладка 4: О модели ───────────────────────────────────────────────
+        # Вкладка 4: О модели
         with gr.TabItem("ℹ️ О модели"):
             gr.Markdown(f"""
 ## О проекте

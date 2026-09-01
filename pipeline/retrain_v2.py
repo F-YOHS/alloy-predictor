@@ -21,7 +21,7 @@ MODELS  = os.path.join(PROJECT, "models")
 sys.path.insert(0, PROJECT)
 from element_properties import featurize, is_known, N_FEATURES, known_elements, feature_names
 
-# ── Категориальные значения (one-hot) ─────────────────────────────────────────
+# Категориальные значения (one-hot)
 PHASES     = ["BCC", "FCC", "HCP", "MIXED", "OTHER", "UNKNOWN"]
 PROCESSES  = ["CAST", "ROLLED", "ANNEALED", "HIP", "SPS", "FORGED", "POWDER", "OTHER"]
 
@@ -131,7 +131,7 @@ def composition_of(record):
     return parse_comp(n)
 
 
-# ── Загрузка данных ───────────────────────────────────────────────────────────
+# Загрузка данных
 with open(os.path.join(PROJECT, "alloys_data.json"), encoding="utf-8") as f:
     alloys = json.load(f)
 
@@ -148,7 +148,7 @@ y_raw = np.array(y, dtype=np.float32)
 N, D = X.shape
 print(f"\nReal data: N={N}, D={D}")
 
-# ── Удалим выбросы по IQR (физически невероятные значения) ───────────────────
+# Удалим выбросы по IQR (физически невероятные значения)
 def iqr_mask(arr, k=3.0):
     """True для значений в пределах ±k×IQR (умеренные хвосты ОК, экстремум — нет)."""
     q1, q3 = np.percentile(arr, [1, 99])
@@ -174,17 +174,17 @@ print(f"After outlier filter: {mask.sum()} / {N}  (removed {N - mask.sum()})")
 X, y_raw = X[mask], y_raw[mask]
 N = len(X)
 
-# ── Log-трансформация для перекошенных таргетов ──────────────────────────────
+# Log-трансформация для перекошенных таргетов
 y = y_raw.copy()
 log_idx = [TARGETS.index(t) for t in LOG_TARGETS]
 for i in log_idx:
     y[:, i] = np.log1p(y[:, i])   # log(1+x)
 
-# ── train/val split на сырых данных ───────────────────────────────────────────
+# train/val split на сырых данных
 idx_tr, idx_v = train_test_split(np.arange(N), test_size=CFG["val_split"], random_state=42)
 print(f"Train: {len(idx_tr)}, Val: {len(idx_v)}")
 
-# ── Аугментация только train ─────────────────────────────────────────────────
+# Аугментация только train
 np.random.seed(42)
 torch.manual_seed(42)
 
@@ -203,7 +203,7 @@ X_tr = np.concatenate(X_aug, axis=0)
 y_tr = np.concatenate(y_aug, axis=0)
 print(f"After augmentation: train={len(X_tr)}, val={len(X_v_raw)}")
 
-# ── Scaling ───────────────────────────────────────────────────────────────────
+# Scaling
 x_scaler = StandardScaler().fit(X_tr)
 y_scaler = StandardScaler().fit(y_tr)
 X_tr_s = x_scaler.transform(X_tr).astype(np.float32)
@@ -216,12 +216,12 @@ train_loader = DataLoader(TensorDataset(torch.from_numpy(X_tr_s), torch.from_num
 val_loader   = DataLoader(TensorDataset(torch.from_numpy(X_v_s),  torch.from_numpy(y_v_s)),
                           batch_size=CFG["batch_size"])
 
-# ── Train ensemble ────────────────────────────────────────────────────────────
+# Train ensemble
 device = "cuda" if torch.cuda.is_available() else "cpu"
 print(f"Device: {device}, training {CFG['n_models']} models...")
 
 ensemble_states = []
-loss_fn = nn.SmoothL1Loss()  # Huber loss — устойчив к выбросам
+loss_fn = nn.SmoothL1Loss()  # Huber loss - устойчив к выбросам
 
 for seed in range(CFG["n_models"]):
     torch.manual_seed(seed * 100 + 42)
@@ -261,7 +261,7 @@ for seed in range(CFG["n_models"]):
     print(f"  Model {seed+1}/{CFG['n_models']}  val={best_val:.4f}  epochs={epoch+1}")
     ensemble_states.append(best_state)
 
-# ── Compute ensemble R² on val ────────────────────────────────────────────────
+# Compute ensemble R² on val
 def ensemble_predict(X_input):
     """Returns mean prediction in ORIGINAL space."""
     Xs = x_scaler.transform(X_input).astype(np.float32)
@@ -290,7 +290,7 @@ for i, t in enumerate(TARGETS):
 avg = sum(r2s.values()) / len(r2s)
 print(f"\n  AVERAGE R² = {avg:.4f}")
 
-# ── Save best single model (smallest val_loss in ensemble = first usually) ───
+# Save best single model (smallest val_loss in ensemble = first usually)
 # Save all models for ensemble inference
 torch.save({
     "states":   ensemble_states,

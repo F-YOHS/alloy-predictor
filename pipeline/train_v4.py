@@ -39,7 +39,7 @@ def make_raw_comp(comp):
 
 TARGETS = ["E", "G", "sigma", "epsilon", "sigma_uts"]
 
-# ── Загрузка ──────────────────────────────────────────────────────────────────
+# Загрузка
 with open(os.path.join(PROJECT, "alloys_data.json"), encoding="utf-8") as f:
     alloys = json.load(f)
 
@@ -130,7 +130,7 @@ for ti, t in enumerate(TARGETS):
     y_tr_t = y_tr[:, ti].copy()
     y_v_t  = y_v[:, ti]
 
-    # ── Стадия 1: baseline XGB для оценки residuals ────────────────────────
+    # Стадия 1: baseline XGB для оценки residuals
     base = xgb.XGBRegressor(
         n_estimators=2000, learning_rate=0.03, max_depth=6,
         subsample=0.85, colsample_bytree=0.85,
@@ -146,7 +146,7 @@ for ti, t in enumerate(TARGETS):
     X_tr_clean = X_tr[keep_mask]
     y_tr_clean = y_tr_t[keep_mask]
 
-    # ── Стадия 2: ансамбль из 10 XGB с разными seed ─────────────────────────
+    # Стадия 2: ансамбль из 10 XGB с разными seed
     preds_v = []
     models = []
     for seed in range(10):

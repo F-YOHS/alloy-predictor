@@ -106,7 +106,7 @@ def composition_of(record):
     return parse_comp(n)
 
 
-# ── Load data ─────────────────────────────────────────────────────────────────
+# Load data
 with open(os.path.join(PROJECT, "alloys_data.json"), encoding="utf-8") as f:
     alloys = json.load(f)
 

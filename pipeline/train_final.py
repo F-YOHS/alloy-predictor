@@ -100,7 +100,7 @@ y_tr, y_v = y[idx_tr], y[idx_v]
 cls_tr, cls_v = classes[idx_tr], classes[idx_v]
 print(f"Train {len(idx_tr)} / Val {len(idx_v)}\n")
 
-# ── Per-target stacking ───────────────────────────────────────────────────────
+# Per-target stacking
 results = {}
 best_models = {}
 best_method = {}
@@ -110,7 +110,7 @@ for ti, target in enumerate(TARGETS):
     y_tr_t = y_tr[:, ti].copy()
     y_v_t  = y_v[:, ti]
 
-    # ── 1. Baseline outlier removal per class ──────────────────────────────
+    # 1. Baseline outlier removal per class
     base = xgb.XGBRegressor(n_estimators=1500, learning_rate=0.03, max_depth=6,
                              subsample=0.85, colsample_bytree=0.85,
                              random_state=42, early_stopping_rounds=80, verbosity=0)
@@ -128,7 +128,7 @@ for ti, target in enumerate(TARGETS):
     y_tr_c = y_tr_t[keep_mask]
     print(f"  Cleaned: {keep_mask.sum()}/{len(X_tr)}")
 
-    # ── 2. XGB ensemble ──
+    # 2. XGB ensemble
     xgb_preds = []
     for s in range(10):
         m = xgb.XGBRegressor(n_estimators=3000, learning_rate=0.025, max_depth=7,
@@ -140,7 +140,7 @@ for ti, target in enumerate(TARGETS):
     xgb_pred = np.median(xgb_preds, axis=0)
     xgb_r2 = r2_score(y_v_t, xgb_pred)
 
-    # ── 3. LightGBM ensemble ──
+    # 3. LightGBM ensemble
     lgb_preds = []
     for s in range(10):
         m = lgb.LGBMRegressor(n_estimators=3000, learning_rate=0.025, max_depth=8, num_leaves=63,
@@ -153,7 +153,7 @@ for ti, target in enumerate(TARGETS):
     lgb_pred = np.median(lgb_preds, axis=0)
     lgb_r2 = r2_score(y_v_t, lgb_pred)
 
-    # ── 4. CatBoost ensemble (меньше моделей, медленный) ──
+    # 4. CatBoost ensemble (меньше моделей, медленный)
     cat_preds = []
     for s in range(5):
         m = CatBoostRegressor(iterations=2000, learning_rate=0.03, depth=8,
@@ -164,14 +164,14 @@ for ti, target in enumerate(TARGETS):
     cat_pred = np.median(cat_preds, axis=0)
     cat_r2 = r2_score(y_v_t, cat_pred)
 
-    # ── 5. Random Forest ──
+    # 5. Random Forest
     rf = RandomForestRegressor(n_estimators=800, max_depth=None, min_samples_leaf=2,
                                 random_state=42, n_jobs=-1)
     rf.fit(X_tr_c, y_tr_c)
     rf_pred = rf.predict(X_v)
     rf_r2 = r2_score(y_v_t, rf_pred)
 
-    # ── 6. Stacking: Ridge over [xgb, lgb, cat, rf] meta-features ──
+    # 6. Stacking: Ridge over [xgb, lgb, cat, rf] meta-features
     # Сначала надо получить OOF предсказания на train (через CV) для обучения Ridge
     # Простая версия: используем val-предсказания как «честные» точки, но обучаем Ridge на них с CV
     # Более корректно: cross_val на train_clean

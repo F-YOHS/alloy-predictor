@@ -37,14 +37,14 @@ def f(v):
     except ValueError:
         return None
 
-# ── Load existing ─────────────────────────────────────────────────────────────
+# Load existing
 with open(ALLOYS_PATH, encoding="utf-8") as fp:
     alloys = json.load(fp)
 max_id = max(a["id"] for a in alloys)
 existing = {a["name"] for a in alloys}
 print(f"Existing: {len(alloys)}, max id={max_id}")
 
-# ── Process ───────────────────────────────────────────────────────────────────
+# Process
 new_entries = []
 stats = {"total": 0, "filtered_temp": 0, "no_props": 0, "added": 0}
 
@@ -52,7 +52,7 @@ with open(STEELS_PATH, encoding="utf-8") as fp:
     reader = csv.DictReader(fp)
     for row in reader:
         stats["total"] += 1
-        # Temperature filter — only room temperature (sub-30°C)
+        # Temperature filter - only room temperature (sub-30°C)
         T = f(row.get(" Temperature (\xb0C)", "") or row.get(" Temperature (°C)", ""))
         if T is None or T > 30:
             stats["filtered_temp"] += 1
@@ -66,7 +66,7 @@ with open(STEELS_PATH, encoding="utf-8") as fp:
             stats["no_props"] += 1
             continue
 
-        # Composition (mass% — close to atomic% for low-alloy steels with small additions)
+        # Composition (mass% - close to atomic% for low-alloy steels with small additions)
         comp = {}
         total_alloying = 0.0
         for csv_col, elem in ELEMENT_COLS.items():
@@ -83,7 +83,7 @@ with open(STEELS_PATH, encoding="utf-8") as fp:
         if abs(s - 100) > 5:
             comp = {k: v/s*100 for k, v in comp.items()}
 
-        # E — для низколегированных сталей с малыми добавками E ≈ 200-210 ГПа
+        # E - для низколегированных сталей с малыми добавками E ≈ 200-210 ГПа
         # Базовое значение Fe, корректировка по легированию
         E_base = 200.0
         # Ni увеличивает E немного, P/S уменьшают; Cr небольшое влияние

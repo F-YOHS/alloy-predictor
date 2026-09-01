@@ -102,7 +102,7 @@ def composition_of(record):
     return parse_comp(name)
 
 
-# ── Load data ─────────────────────────────────────────────────────────────────
+# Load data
 with open(os.path.join(PROJECT, "alloys_data.json"), encoding="utf-8") as f:
     alloys = json.load(f)
 
@@ -128,7 +128,7 @@ print(f"Output dim: {y.shape[1]}")
 au_count = sum(1 for n in names if "Au" in n)
 print(f"Au-containing: {au_count}")
 
-# ── Augment ──────────────────────────────────────────────────────────────────
+# Augment
 np.random.seed(CFG["seed"])
 torch.manual_seed(CFG["seed"])
 X_aug = [X]; y_aug = [y]
@@ -141,7 +141,7 @@ Xa = np.concatenate(X_aug, axis=0)
 ya = np.concatenate(y_aug, axis=0)
 print(f"After augmentation: {len(Xa)}")
 
-# ── Scale ─────────────────────────────────────────────────────────────────────
+# Scale
 x_scaler = StandardScaler().fit(Xa)
 y_scaler = StandardScaler().fit(ya)
 Xs = x_scaler.transform(Xa).astype(np.float32)
@@ -200,7 +200,7 @@ for epoch in range(CFG["epochs"]):
 
 print(f"\nBest val loss: {best_val:.6f}")
 
-# ── Save ──────────────────────────────────────────────────────────────────────
+# Save
 model.load_state_dict(best_state)
 model.eval().cpu()
 
